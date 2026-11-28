@@ -1,0 +1,26 @@
+# Base de datos local para desarrollo.
+# Usa la misma imagen que Tiger Cloud (Postgres 17 + TimescaleDB + pgvector),
+# así lo que funciona aquí funciona igual en producción.
+services:
+  db:
+    image: timescale/timescaledb-ha:pg17
+    container_name: code2escape-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # puerto_del_host:puerto_del_contenedor
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # En la imagen "-ha" los datos viven en /home/postgres/pgdata
+      - pgdata:/home/postgres/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
