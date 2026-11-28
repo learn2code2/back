@@ -10,6 +10,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 import sqlmodel  # tipos como AutoString que genera SQLModel
+import pgvector.sqlalchemy  # tipo Vector de los embeddings
 ${imports if imports else ""}
 
 # revision identifiers, used by Alembic.
