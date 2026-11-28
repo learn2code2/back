@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+
+# Configuración local del IDE (puede guardar conexiones con contraseña)
+.idea/
+# Cualquier otro .env local
+.env.*
+!.env.example
