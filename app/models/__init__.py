@@ -8,6 +8,8 @@ migraciones. Para que vea una tabla, su módulo tiene que importarse aquí.
 from sqlmodel import SQLModel
 
 from app.models import base  # noqa: F401  (convención de nombres)
+from app.models.actividad import Evento, Intento, MemoriaAlumno, ProgresoSala
+from app.models.comunicacion import Feedback, Mensaje
 from app.models.contenido import Asset, Concepto, Pista, Reto, Sala, Teoria
 from app.models.rag import Documento, Fragmento, Generacion
 from app.models.usuarios import Curso, Inscripcion, Usuario
@@ -18,10 +20,16 @@ __all__ = [
     "Concepto",
     "Curso",
     "Documento",
+    "Evento",
+    "Feedback",
     "Fragmento",
     "Generacion",
     "Inscripcion",
+    "Intento",
+    "MemoriaAlumno",
+    "Mensaje",
     "Pista",
+    "ProgresoSala",
     "Reto",
     "Sala",
     "Teoria",

@@ -89,3 +89,19 @@ def en_lista(columna: str, valores: tuple[str, ...]) -> str:
     es cambiar una restricción, no recrear un tipo."""
     lista = ", ".join(f"'{v}'" for v in valores)
     return f"{columna} IN ({lista})"
+
+
+def campo_ts() -> Any:
+    """Columna de tiempo `ts` de una hypertable (timestamptz NOT NULL DEFAULT now()).
+
+    Forma parte de la clave primaria porque TimescaleDB obliga a que toda
+    PK o UNIQUE de una hypertable incluya la columna de partición: cada
+    chunk (trozo de tiempo) es una tabla aparte y la unicidad solo puede
+    comprobarse dentro de un chunk.
+    """
+    return Field(
+        default_factory=ahora_utc,
+        primary_key=True,
+        sa_type=sa.DateTime(timezone=True),
+        sa_column_kwargs={"server_default": sa.func.now()},
+    )
