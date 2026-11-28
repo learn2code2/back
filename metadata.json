@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HEVTPPK25KNWBG45F503GZ",
+  "strategy": "manual-commit",
+  "branch": "feat/base-de-datos",
+  "checkpoints_count": 6,
+  "files_touched": [
+    ".env.example",
+    ".gitignore",
+    "docker-compose.yml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 54,
+    "cache_creation_tokens": 32123,
+    "cache_read_tokens": 990472,
+    "output_tokens": 8937,
+    "api_call_count": 21,
+    "subagent_tokens": {
+      "input_tokens": 10,
+      "cache_creation_tokens": 9813,
+      "cache_read_tokens": 19385,
+      "output_tokens": 3957,
+      "api_call_count": 4
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 15,
+    "layers": {
+      "betterleaks": 6,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 3,
+      "credentialed_uri": 5,
+      "entropy": 7,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
