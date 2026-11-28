@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HFCXEW8MMB6MWHY00D6PR2",
+  "strategy": "manual-commit",
+  "branch": "feat/base-de-datos",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "alembic/script.py.mako",
+    "alembic/versions/2026_11_28_1718-857baa4851c9_extensiones_usuarios_cursos_y_contenido.py",
+    "app/models/__init__.py",
+    "app/models/base.py",
+    "app/models/contenido.py",
+    "app/models/rag.py",
+    "app/models/usuarios.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 24,
+    "cache_creation_tokens": 27028,
+    "cache_read_tokens": 926301,
+    "output_tokens": 17527,
+    "api_call_count": 11
+  },
+  "redaction": {
+    "replacements": 29,
+    "layers": {
+      "betterleaks": 6,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 3,
+      "credentialed_uri": 11,
+      "entropy": 15,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

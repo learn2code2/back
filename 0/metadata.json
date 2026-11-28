@@ -1,0 +1,62 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HFCXEW8MMB6MWHY00D6PR2",
+  "session_id": "0385fc93-9237-4d2d-8206-53c19ec536a5",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T16:21:48.372017547Z",
+  "branch": "feat/base-de-datos",
+  "checkpoints_count": 1,
+  "save_step_count": 2,
+  "files_touched": [
+    "alembic/script.py.mako",
+    "alembic/versions/2026_11_28_1718-857baa4851c9_extensiones_usuarios_cursos_y_contenido.py",
+    "app/models/__init__.py",
+    "app/models/base.py",
+    "app/models/contenido.py",
+    "app/models/rag.py",
+    "app/models/usuarios.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "aff84e30cb50",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 24,
+    "cache_creation_tokens": 27028,
+    "cache_read_tokens": 926301,
+    "output_tokens": 17527,
+    "api_call_count": 11
+  },
+  "session_token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 66879,
+    "cache_read_tokens": 2508549,
+    "output_tokens": 32898,
+    "api_call_count": 41,
+    "subagent_tokens": {
+      "input_tokens": 10,
+      "cache_creation_tokens": 9813,
+      "cache_read_tokens": 19385,
+      "output_tokens": 3957,
+      "api_call_count": 4
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 29,
+    "layers": {
+      "betterleaks": 6,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 3,
+      "credentialed_uri": 11,
+      "entropy": 15,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 9
+  }
+}
