@@ -5,7 +5,9 @@ description = "API, database and AI for Code2Escape"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
+    "authlib>=1.9.10",
     "fastapi>=0.115",
+    "httpx>=0.29.0",
     "itsdangerous>=2.2",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.6",

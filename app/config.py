@@ -12,8 +12,9 @@ class Settings(BaseSettings):
     session_secret: str = "change-me"
     demo_login: bool = True
     openai_api_key: str = ""
-    google_client_id: str = ""
-    google_client_secret: str = ""
+    auth0_domain: str = ""
+    auth0_client_id: str = ""
+    auth0_client_secret: str = ""
 
     @field_validator("database_url")
     @classmethod
