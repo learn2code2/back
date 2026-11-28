@@ -1,0 +1,15 @@
+# Local Postgres for development, same engine as Tiger Data (TimescaleDB + pgvector).
+services:
+  db:
+    image: timescale/timescaledb-ha:pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: code2escape
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/home/postgres/pgdata/data
+
+volumes:
+  db-data:
