@@ -8,6 +8,7 @@ from app.routes import (
     auth,
     chat,
     content,
+    events,
     generation,
     materials,
     schema,
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(generation.router)
     app.include_router(ai.router)
     app.include_router(chat.router)
+    app.include_router(events.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

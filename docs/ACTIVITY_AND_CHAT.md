@@ -113,6 +113,18 @@ addressed by subject and student, so nobody needs its id. Clients poll every 5 s
 
 Drafts (`status`) are not stored yet: the teacher's draft lives in the editor until it's sent.
 
+**Available now, in `app/routes/events.py` (table `events`):** the game forwards the player's `attempt`,
+`hint_request` and `self_assessment` messages in batches; the teacher's own plays are not stored.
+
+| Method and path | Who | What |
+|---|---|---|
+| `POST /artifacts/:id/events` | members | body `{ events: [{ type, object?, correct?, answer?, misconception?, data? }] }` (≤ 50) |
+| `GET /subjects/:id/questions?limit=` | teacher | the questions (objects, or deck cards) most failed on the first try: prompt, fail rate, wrong answers in words with their misconception, and the students who failed (`app/services/questions.py`) |
+
+From "Most failed questions" in *My class* the teacher builds a reinforcement level with the AI: it goes
+right after the failed level, without prerequisites (optional), and the teacher can notify only the
+students who failed through the chat.
+
 **Also available (no tables), in `app/routes/ai.py`:**
 
 | Method and path | What |
