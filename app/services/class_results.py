@@ -195,3 +195,79 @@ def compute(
             key=lambda x: (-x.students, x.id),
         ),
     )
+
+
+STUCK_AFTER_RESTARTS = 3  # started this many times without completing it
+
+
+def from_progress(
+    subject_id: str,
+    students: list[dict[str, Any]],
+    artifacts: list[dict[str, Any]],
+    progress: Iterable[Any],
+    last_seen: dict[str, datetime | None],
+    now: datetime,
+) -> ClassResults:
+    """Results of a real class from its `progress` rows, until the `events` table exists.
+
+    Progress only says started/completed and how many times a level was started, so wrong
+    answers, hints and misconceptions stay at zero; "stuck" means started several times
+    without finishing.
+    """
+    rows = list(progress)
+    by_student: dict[str, list[Any]] = defaultdict(list)
+    by_artifact: dict[str, list[Any]] = defaultdict(list)
+    for row in rows:
+        by_student[row.user_id].append(row)
+        by_artifact[row.artifact_id].append(row)
+
+    def student_results(student: dict[str, Any]) -> StudentResults:
+        mine = by_student.get(student["id"], [])
+        stuck = sorted(
+            r.artifact_id
+            for r in mine
+            if r.status != "completed" and r.attempts >= STUCK_AFTER_RESTARTS
+        )
+        times = [t for t in (last_seen.get(student["id"]), *(r.updated_at for r in mine)) if t]
+        last = max(times, default=None)
+        if last is None or now - last > INACTIVE_AFTER:
+            state: StudentStatus = "inactive"
+        elif stuck:
+            state = "struggling"
+        else:
+            state = "on_track"
+        return StudentResults(
+            id=student["id"],
+            name=student["name"],
+            status=state,
+            completed=sum(1 for r in mine if r.status == "completed"),
+            attempts=sum(r.attempts for r in mine),
+            wrong=0,
+            hints=0,
+            last_activity=last,
+            misconceptions=[],
+            stuck_on=stuck,
+        )
+
+    def artifact_results(artifact: dict[str, Any]) -> ArtifactResults:
+        mine = by_artifact.get(artifact["id"], [])
+        done = [r for r in mine if r.status == "completed"]
+        return ArtifactResults(
+            id=artifact["id"],
+            title=artifact["title"],
+            room_id=artifact.get("room_id"),
+            started=len(mine),
+            completed=len(done),
+            completion_rate=round(len(done) / len(mine), 2) if mine else 0.0,
+            avg_attempts=round(sum(r.attempts for r in done) / len(done), 2) if done else None,
+            hints=0,
+            misconceptions=[],
+        )
+
+    return ClassResults(
+        subject_id=subject_id,
+        generated_at=now,
+        students=[student_results(s) for s in students],
+        artifacts=[artifact_results(a) for a in artifacts],
+        misconceptions=[],
+    )
