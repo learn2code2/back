@@ -1,0 +1,88 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_hueco",
+  "title": "Completa: el acumulador",
+  "kind": "practice",
+  "concepts": [
+    "accumulator"
+  ],
+  "language": "python",
+  "completion": "all_interactives_solved",
+  "hints": [
+    {
+      "level": 1,
+      "text": "total tiene que guardar lo que ya llevaba y sumarle n."
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "objects": [
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "total = 0\nfor n in notas:\n    total {{b1}} n\nprint(total)",
+          "tests": [
+            {
+              "inputs": [
+                {
+                  "name": "notas",
+                  "value": [
+                    5,
+                    7,
+                    9
+                  ]
+                }
+              ],
+              "expected": "21"
+            }
+          ]
+        },
+        {
+          "id": "a1",
+          "type": "array",
+          "zone": "right",
+          "name": "notas",
+          "values": [
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "zone": "bottom",
+          "variant": "info",
+          "content": "Completa el operador para que el programa imprima **21**."
+        },
+        {
+          "id": "b1",
+          "type": "blank",
+          "in": "c1",
+          "accepted": [
+            "+="
+          ],
+          "check": "text",
+          "knownErrors": [
+            {
+              "answer": "=",
+              "misconception": "overwrites-accumulator",
+              "feedback": "Así total solo guarda el último valor."
+            },
+            {
+              "answer": "==",
+              "misconception": "assignment-vs-comparison",
+              "feedback": "== compara, no guarda nada."
+            }
+          ],
+          "correctFeedback": "¡Correcto! += suma y guarda."
+        }
+      ],
+      "steps": [],
+      "rules": []
+    }
+  ]
+}

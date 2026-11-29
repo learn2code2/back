@@ -15,7 +15,7 @@ import app.models  # noqa: F401
 from app.config import Settings
 from app.db import get_session
 from app.main import app
-from app.seed import seed
+from app.seed import seed_demo_subject, seed_users
 
 TEST_URL = Settings(
     database_url=os.environ.get(
@@ -46,8 +46,15 @@ def session(engine) -> Iterator[Session]:
         tables = ", ".join(t.name for t in SQLModel.metadata.sorted_tables)
         session.exec(text(f"truncate {tables} cascade"))
         session.commit()
-        seed(session)
+        seed_users(session)
         yield session
+
+
+@pytest.fixture
+def demo(session: Session) -> Session:
+    """The demo subject (`sub_demo`) on top of the demo users."""
+    seed_demo_subject(session)
+    return session
 
 
 @pytest.fixture

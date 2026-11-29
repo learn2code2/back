@@ -1,0 +1,92 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_pregunta",
+  "title": "¿Qué imprime?",
+  "kind": "practice",
+  "concepts": [
+    "range"
+  ],
+  "language": "python",
+  "completion": "all_interactives_solved",
+  "hints": [
+    {
+      "level": 1,
+      "text": "¿range incluye el número final?"
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "simple",
+      "objects": [
+        {
+          "id": "h1",
+          "type": "title",
+          "zone": "main",
+          "content": "¿Qué imprime este programa?"
+        },
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "main",
+          "source": "for i in range(1, 4):\n    print(i)",
+          "output": "k1"
+        },
+        {
+          "id": "q1",
+          "type": "choice",
+          "zone": "main",
+          "multiple": false,
+          "prompt": "Elige la salida:",
+          "options": [
+            {
+              "id": "a",
+              "text": "1 2 3",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "text": "1 2 3 4",
+              "misconception": "range-includes-end",
+              "feedback": "range se para antes del final."
+            },
+            {
+              "id": "c",
+              "text": "0 1 2 3",
+              "misconception": "range-starts-at-zero",
+              "feedback": "Aquí el inicio está indicado: empieza en 1."
+            }
+          ],
+          "correctFeedback": "¡Bien! range(1, 4) da 1, 2 y 3."
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "main",
+          "visible": false,
+          "lines": []
+        }
+      ],
+      "steps": [],
+      "rules": [
+        {
+          "when": {
+            "event": "answer",
+            "object": "q1",
+            "if": "correct"
+          },
+          "do": [
+            {
+              "action": "show",
+              "object": "k1"
+            },
+            {
+              "action": "run",
+              "object": "c1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

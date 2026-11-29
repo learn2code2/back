@@ -1,0 +1,82 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_bug",
+  "title": "Encuentra el bug: recorrer una lista",
+  "kind": "practice",
+  "concepts": [
+    "for-loop",
+    "lists"
+  ],
+  "language": "python",
+  "completion": "all_interactives_solved",
+  "hints": [
+    {
+      "level": 1,
+      "text": "¿Cuántas veces se repite el bucle?"
+    },
+    {
+      "level": 2,
+      "text": "Mira los límites del range."
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "objects": [
+        {
+          "id": "t1",
+          "type": "text",
+          "zone": "bottom",
+          "content": "Este programa debería imprimir cada número de la lista, pero termina con un error."
+        },
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "nums = [3, 5, 7]\nfor i in range(len(nums) + 1):\n    print(nums[i])",
+          "output": "k1"
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": [
+            "3",
+            "5",
+            "7",
+            "IndexError: list index out of range"
+          ]
+        },
+        {
+          "id": "f1",
+          "type": "find_bug",
+          "in": "c1",
+          "prompt": "Haz clic en la línea que tiene el error.",
+          "bugLine": 2,
+          "fix": {
+            "accepted": [
+              "for i in range(len(nums)):"
+            ],
+            "check": "text"
+          },
+          "knownErrors": [
+            {
+              "line": 3,
+              "misconception": "blames-access-not-bounds",
+              "feedback": "Ahí es donde salta el error, pero el problema viene de cuántas vueltas da el bucle."
+            },
+            {
+              "line": 1,
+              "misconception": "initialization",
+              "feedback": "La lista está bien definida."
+            }
+          ],
+          "correctFeedback": "¡Eso es! El range da una vuelta de más."
+        }
+      ],
+      "steps": [],
+      "rules": []
+    }
+  ]
+}

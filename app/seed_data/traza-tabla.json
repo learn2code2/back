@@ -1,0 +1,508 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_traza_tabla",
+  "title": "Traza con tabla: el factorial",
+  "kind": "theory",
+  "concepts": [
+    "while-loop",
+    "accumulator"
+  ],
+  "language": "python",
+  "completion": "all_screens",
+  "hints": [
+    {
+      "level": 1,
+      "text": "Mira la última fila de la tabla: ¿cuánto valen n y f ahora?"
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "objects": [
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "n = 4\nf = 1\nwhile n > 1:\n    f = f * n\n    n = n - 1\nprint(f)",
+          "bindings": [
+            {
+              "name": "n",
+              "object": "v1"
+            },
+            {
+              "name": "f",
+              "object": "v2"
+            }
+          ],
+          "output": "k1"
+        },
+        {
+          "id": "v1",
+          "type": "variable",
+          "zone": "right",
+          "name": "n",
+          "value": null
+        },
+        {
+          "id": "v2",
+          "type": "variable",
+          "zone": "right",
+          "name": "f",
+          "value": null
+        },
+        {
+          "id": "tt1",
+          "type": "trace_table",
+          "zone": "right",
+          "columns": [
+            "n",
+            "f"
+          ],
+          "rows": []
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": []
+        },
+        {
+          "id": "q1",
+          "type": "choice",
+          "zone": "bottom",
+          "visible": false,
+          "prompt": "Ahora n vale 2 y f vale 12. ¿Cuánto valdrá f después de `f = f * n`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "24",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "text": "14",
+              "misconception": "adds-instead-of-multiplies",
+              "feedback": "Se multiplica, no se suma: 12 × 2."
+            },
+            {
+              "id": "c",
+              "text": "12",
+              "misconception": "variable-does-not-change",
+              "feedback": "f cambia en cada vuelta: se le asigna f * n."
+            }
+          ],
+          "correctFeedback": "¡Eso es! 12 × 2 = 24."
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "origin": "trace",
+          "narration": "n empieza en 4",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 1
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 4
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "origin": "trace",
+          "narration": "f empieza en 1 (el neutro de la multiplicación)",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 2
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 1
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "origin": "trace",
+          "narration": "¿n > 1? Sí: entramos",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 4
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 4
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 5
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 3
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t6",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "t7",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 4
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 12
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  12
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t8",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 5
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 2
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  12
+                ],
+                [
+                  2,
+                  12
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t9",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "t10",
+          "origin": "manual",
+          "waitFor": "q1",
+          "narration": "Tu turno: predice la siguiente línea",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 4
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "t11",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 24
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  12
+                ],
+                [
+                  2,
+                  12
+                ],
+                [
+                  2,
+                  24
+                ]
+              ]
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "t12",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 5
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 1
+            },
+            {
+              "object": "tt1",
+              "property": "rows",
+              "value": [
+                [
+                  4,
+                  ""
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  12
+                ],
+                [
+                  2,
+                  12
+                ],
+                [
+                  2,
+                  24
+                ],
+                [
+                  1,
+                  24
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t13",
+          "origin": "trace",
+          "narration": "¿n > 1? No: salimos del bucle",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "t14",
+          "origin": "trace",
+          "narration": "4 × 3 × 2 = 24",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 6
+            },
+            {
+              "object": "k1",
+              "property": "lines",
+              "value": [
+                "24"
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ]
+}

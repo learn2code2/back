@@ -1,4 +1,4 @@
-"""Subjects: the teacher's list and creation, the student's list and joining with a code."""
+"""Subjects: the teacher's list, creation and edits, the student's list and joining by code."""
 
 import secrets
 
@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 
 from app.deps import CurrentUser, SessionDep, Student, Teacher
 from app.models import Artifact, Enrollment, Progress, Subject, Topic
+from app.world import check_member, check_owner, get_subject
 
 router = APIRouter(tags=["subjects"])
 
@@ -19,6 +20,11 @@ CODE_CHARS = CODE_LETTERS + "23456789"
 class SubjectIn(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     description: str = Field(default="", max_length=1000)
+
+
+class SubjectPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=1000)
 
 
 class JoinIn(BaseModel):
@@ -130,3 +136,37 @@ def join_subject(
         session.commit()
         response.status_code = status.HTTP_201_CREATED
     return summaries(session, [subject.id], user.id)[0]
+
+
+@router.get("/subjects/{subject_id}")
+def read_subject(subject_id: str, user: CurrentUser, session: SessionDep) -> SubjectSummary:
+    """For the subject's teacher or an enrolled student (with their completed count)."""
+    subject = get_subject(session, subject_id)
+    check_member(session, user, subject)
+    student_id = None if subject.teacher_id == user.id else user.id
+    return summaries(session, [subject.id], student_id)[0]
+
+
+@router.patch("/subjects/{subject_id}")
+def update_subject(
+    subject_id: str, body: SubjectPatch, user: Teacher, session: SessionDep
+) -> SubjectSummary:
+    subject = get_subject(session, subject_id)
+    check_owner(user, subject)
+    if body.title is not None:
+        subject.title = body.title.strip()
+    if body.description is not None:
+        subject.description = body.description.strip()
+    session.add(subject)
+    session.commit()
+    return summaries(session, [subject.id], None)[0]
+
+
+@router.delete("/subjects/{subject_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_subject(subject_id: str, user: Teacher, session: SessionDep) -> Response:
+    """Deletes its topics, artifacts, enrollments and progress too."""
+    subject = get_subject(session, subject_id)
+    check_owner(user, subject)
+    session.delete(subject)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
