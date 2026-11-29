@@ -1,0 +1,299 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_pila",
+  "title": "Funciones: la pila de llamadas",
+  "kind": "theory",
+  "concepts": [
+    "functions",
+    "call-stack"
+  ],
+  "language": "python",
+  "completion": "all_screens",
+  "hints": [
+    {
+      "level": 1,
+      "text": "¿Qué variable usa return?"
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "objects": [
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "def doble(x):\n    y = x * 2\n    return y\n\na = 4\nb = doble(a)\nprint(b)",
+          "bindings": [
+            {
+              "name": "a",
+              "object": "v1"
+            },
+            {
+              "name": "b",
+              "object": "v2"
+            }
+          ],
+          "output": "k1"
+        },
+        {
+          "id": "st1",
+          "type": "stack",
+          "zone": "right",
+          "frames": []
+        },
+        {
+          "id": "v1",
+          "type": "variable",
+          "zone": "right",
+          "name": "a",
+          "value": null
+        },
+        {
+          "id": "v2",
+          "type": "variable",
+          "zone": "right",
+          "name": "b",
+          "value": null
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": []
+        },
+        {
+          "id": "q1",
+          "type": "choice",
+          "zone": "bottom",
+          "visible": false,
+          "prompt": "`return y` va a terminar la función. ¿Qué valor recibirá `b`?",
+          "options": [
+            {
+              "id": "a",
+              "text": "8",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "text": "4",
+              "misconception": "returns-argument",
+              "feedback": "Se devuelve y (x * 2), no el argumento."
+            },
+            {
+              "id": "c",
+              "text": "None",
+              "misconception": "print-vs-return",
+              "feedback": "Aquí hay return: devuelve el valor de y."
+            }
+          ],
+          "correctFeedback": "¡Bien! doble devuelve y, que vale 8."
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "origin": "trace",
+          "narration": "Se define la función: todavía no se ejecuta",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 1
+            },
+            {
+              "object": "st1",
+              "property": "frames",
+              "value": [
+                {
+                  "function": "<módulo>",
+                  "variables": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 5
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 4
+            },
+            {
+              "object": "st1",
+              "property": "frames",
+              "value": [
+                {
+                  "function": "<módulo>",
+                  "variables": [
+                    {
+                      "name": "a",
+                      "value": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "origin": "trace",
+          "narration": "Llamada: se apila un marco nuevo para doble, con x = 4",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 6
+            },
+            {
+              "object": "st1",
+              "property": "frames",
+              "value": [
+                {
+                  "function": "<módulo>",
+                  "variables": [
+                    {
+                      "name": "a",
+                      "value": 4
+                    }
+                  ]
+                },
+                {
+                  "function": "doble",
+                  "variables": [
+                    {
+                      "name": "x",
+                      "value": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 2
+            },
+            {
+              "object": "st1",
+              "property": "frames",
+              "value": [
+                {
+                  "function": "<módulo>",
+                  "variables": [
+                    {
+                      "name": "a",
+                      "value": 4
+                    }
+                  ]
+                },
+                {
+                  "function": "doble",
+                  "variables": [
+                    {
+                      "name": "x",
+                      "value": 4
+                    },
+                    {
+                      "name": "y",
+                      "value": 8
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "origin": "manual",
+          "waitFor": "q1",
+          "narration": "Tu turno",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "t6",
+          "origin": "trace",
+          "narration": "return: el marco de doble desaparece y su valor llega a b",
+          "changes": [
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 8
+            },
+            {
+              "object": "st1",
+              "property": "frames",
+              "value": [
+                {
+                  "function": "<módulo>",
+                  "variables": [
+                    {
+                      "name": "a",
+                      "value": 4
+                    },
+                    {
+                      "name": "b",
+                      "value": 8
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "t7",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 7
+            },
+            {
+              "object": "k1",
+              "property": "lines",
+              "value": [
+                "8"
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": []
+    }
+  ]
+}

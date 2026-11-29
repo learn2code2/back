@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.routes import ai
+from app.routes import auth, content, subjects, world
 
 
 def create_app() -> FastAPI:
@@ -13,7 +13,8 @@ def create_app() -> FastAPI:
         SessionMiddleware,
         secret_key=settings.session_secret,
         same_site="lax",
-        https_only=False,
+        https_only=settings.front_origin.startswith("https://"),
+        max_age=14 * 24 * 3600,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -22,6 +23,10 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(auth.router)
+    app.include_router(subjects.router)
+    app.include_router(content.router)
+    app.include_router(world.router)
 
     app.include_router(ai.router)
 
