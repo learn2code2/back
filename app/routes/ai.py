@@ -1,12 +1,17 @@
-"""IA del editor de contenidos: chat con OpenAI y narración con ElevenLabs.
+"""IA: chat del editor (OpenAI), narración (ElevenLabs) y análisis de la clase para el profesor.
 
 Las claves solo viven en el back (.env). El navegador manda los mensajes o el texto
 y recibe la respuesta o el audio; nunca ve una clave. La validación del documento
 que devuelve la IA la hace, de momento, el editor (schema/validar.js) y le reenvía
 los errores en el siguiente mensaje.
+
+Análisis de la clase (docs/ACTIVITY_AND_CHAT.md): de momento sobre la clase simulada; cuando exista
+la tabla `events`, las rutas de /subjects/:id/… usarán los mismos servicios con datos reales.
 """
 
 from collections.abc import AsyncIterator
+from datetime import datetime
+from functools import lru_cache
 from typing import Annotated, Literal
 
 import httpx
@@ -14,10 +19,13 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.services import class_results, simulated_class
+from app.services.class_results import ClassResults, StudentResults
+from app.services.insights import ClassSummary, draft_message, summarize_class
+from app.services.openai_client import OpenAIError, complete, upstream_detail
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
-OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 ELEVEN_LABS_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
 MAX_CHARS_CHAT = 400_000
 MAX_CHARS_SPEECH = 2_500
@@ -62,15 +70,8 @@ class Status(BaseModel):
     speech_model: str
 
 
-def upstream_detail(response: httpx.Response) -> str:
-    try:
-        data = response.json()
-    except ValueError:
-        return response.text[:300]
-    error = data.get("error") or data.get("detail") or data
-    if isinstance(error, dict):
-        return str(error.get("message") or error.get("status") or error)
-    return str(error)
+def openai_failure(error: OpenAIError) -> HTTPException:
+    return HTTPException(error.status, error.detail)
 
 
 @router.get("/status")
@@ -88,31 +89,16 @@ def status(settings: SettingsDep) -> Status:
 @router.post("/chat")
 async def chat(body: ChatRequest, settings: SettingsDep, http: HttpDep) -> ChatResponse:
     """Un turno del chat del editor. La IA responde siempre en JSON."""
-    if not settings.openai_api_key:
-        raise HTTPException(503, "Falta OPENAI_API_KEY en el .env del back")
     if sum(len(m.content) for m in body.messages) > MAX_CHARS_CHAT:
         raise HTTPException(413, "La conversación es demasiado larga")
     try:
-        response = await http.post(
-            OPENAI_URL,
-            headers={"Authorization": f"Bearer {settings.openai_api_key}"},
-            json={
-                "model": body.model or settings.openai_model,
-                "response_format": {"type": "json_object"},
-                "messages": [m.model_dump() for m in body.messages],
-            },
+        answer = await complete(
+            http, settings, [m.model_dump() for m in body.messages], model=body.model
         )
-    except httpx.HTTPError as error:
-        raise HTTPException(502, f"No se pudo contactar con OpenAI: {error}") from error
-    if response.status_code != 200:
-        detail = upstream_detail(response)
-        raise HTTPException(502, f"OpenAI respondió {response.status_code}: {detail}")
-    data = response.json()
-    usage = data.get("usage") or {}
+    except OpenAIError as error:
+        raise openai_failure(error) from error
     return ChatResponse(
-        text=data["choices"][0]["message"]["content"] or "{}",
-        input_tokens=usage.get("prompt_tokens", 0),
-        output_tokens=usage.get("completion_tokens", 0),
+        text=answer.text, input_tokens=answer.input_tokens, output_tokens=answer.output_tokens
     )
 
 
@@ -136,3 +122,82 @@ async def speech(body: SpeechRequest, settings: SettingsDep, http: HttpDep) -> R
             502, f"ElevenLabs respondió {response.status_code}: {upstream_detail(response)}"
         )
     return Response(content=response.content, media_type="audio/mpeg")
+
+
+# ---------- análisis de la clase (docs/ACTIVITY_AND_CHAT.md) ----------
+
+
+class ClassSummaryRequest(BaseModel):
+    results: ClassResults
+
+
+class ClassSummaryResponse(BaseModel):
+    summary: ClassSummary
+    input_tokens: int
+    output_tokens: int
+
+
+class ArtifactTitle(BaseModel):
+    id: str
+    title: str
+
+
+class FeedbackDraftRequest(BaseModel):
+    student: StudentResults
+    artifacts: list[ArtifactTitle] = Field(default_factory=list)
+    note: str | None = Field(default=None, max_length=1_000)
+
+
+class FeedbackDraftResponse(BaseModel):
+    message: str
+    input_tokens: int
+    output_tokens: int
+
+
+@lru_cache
+def demo_results() -> ClassResults:
+    data = simulated_class.generate()
+    return class_results.compute(
+        data["subject_id"],
+        data["students"],
+        data["artifacts"],
+        data["events"],
+        datetime.fromisoformat(data["now"]),
+    )
+
+
+@router.get("/demo/class-results")
+def demo_class_results(settings: SettingsDep) -> ClassResults:
+    """Resultados de la clase simulada, para desarrollar el panel del profe sin datos reales."""
+    if not settings.demo_login:
+        raise HTTPException(404, "Solo disponible con DEMO_LOGIN=true")
+    return demo_results()
+
+
+@router.post("/class-summary")
+async def class_summary(
+    body: ClassSummaryRequest, settings: SettingsDep, http: HttpDep
+) -> ClassSummaryResponse:
+    """Resumen de la clase para el profesor: patrones, alumnos a revisar y acciones sugeridas."""
+    try:
+        summary, answer = await summarize_class(body.results, http, settings)
+    except OpenAIError as error:
+        raise openai_failure(error) from error
+    return ClassSummaryResponse(
+        summary=summary, input_tokens=answer.input_tokens, output_tokens=answer.output_tokens
+    )
+
+
+@router.post("/feedback-draft")
+async def feedback_draft(
+    body: FeedbackDraftRequest, settings: SettingsDep, http: HttpDep
+) -> FeedbackDraftResponse:
+    """Borrador de mensaje para un alumno; el profesor lo edita y decide si lo envía."""
+    titles = {a.id: a.title for a in body.artifacts}
+    try:
+        message, answer = await draft_message(body.student, titles, body.note, http, settings)
+    except OpenAIError as error:
+        raise openai_failure(error) from error
+    return FeedbackDraftResponse(
+        message=message, input_tokens=answer.input_tokens, output_tokens=answer.output_tokens
+    )
