@@ -18,6 +18,7 @@ from typing import Annotated, Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
+from sqlmodel import col, select
 
 from app.config import Settings, get_settings
 from app.deps import CurrentUser, SessionDep, Teacher, current_user, require_role
@@ -175,6 +176,52 @@ async def speech(
     session.add(clip)
     session.commit()
     return Response(content=response.content, media_type="audio/mpeg")
+
+
+class SpeechStatusRequest(BaseModel):
+    ids: list[str] = Field(max_length=2000)
+
+
+class StoredClip(BaseModel):
+    voice_id: str
+    model_id: str
+
+
+MAX_UPLOAD_BYTES = 5_000_000
+MP3_FRAME_STARTS = (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")
+
+
+@router.post("/speech/status")
+def speech_status(
+    body: SpeechStatusRequest, user: Teacher, session: SessionDep
+) -> dict[str, StoredClip]:
+    """Cuáles de estos textos (por su SHA-256) ya tienen audio en el back, y con qué voz."""
+    clips = session.exec(
+        select(SpeechClip.id, SpeechClip.voice_id, SpeechClip.model_id).where(
+            col(SpeechClip.id).in_(set(body.ids))
+        )
+    ).all()
+    return {key: StoredClip(voice_id=voice, model_id=model) for key, voice, model in clips}
+
+
+@router.put("/speech/{key}", status_code=204)
+async def upload_speech(
+    key: str, voice_id: str, model_id: str, request: Request, user: Teacher, session: SessionDep
+) -> None:
+    """Sube un audio que el profe ya generó antes en su navegador, para no pagarlo otra vez."""
+    if len(key) != 64 or any(c not in "0123456789abcdef" for c in key):
+        raise HTTPException(422, "invalid_key")
+    audio = await request.body()
+    if not audio or len(audio) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "invalid_audio_size")
+    if not (audio.startswith(b"ID3") or audio[:2] in MP3_FRAME_STARTS):
+        raise HTTPException(415, "not_mp3")
+    clip = session.get(SpeechClip, key) or SpeechClip(
+        id=key, voice_id=voice_id, model_id=model_id, chars=0, audio=b""
+    )
+    clip.voice_id, clip.model_id, clip.audio = voice_id, model_id, audio
+    session.add(clip)
+    session.commit()
 
 
 @router.get("/speech/{key}", response_class=Response)

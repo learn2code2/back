@@ -132,3 +132,25 @@ def test_speech_is_stored_once_and_shared_with_students(client: TestClient) -> N
     audio = client.get(f"/ai/speech/{key}")
     assert audio.status_code == 200 and audio.content == b"ID3-audio"
     assert audio.headers["content-type"] == "audio/mpeg"
+
+
+def test_speech_status_and_upload_from_the_teachers_browser(client: TestClient) -> None:
+    text = "una frase ya generada"
+    key = hashlib.sha256(text.encode()).hexdigest()
+    upload = f"/ai/speech/{key}?voice_id=v&model_id=m"
+    login_as(client, STUDENT)
+    assert client.post("/ai/speech/status", json={"ids": [key]}).status_code == 403
+    assert client.put(upload, content=b"ID3x").status_code == 403
+
+    login_as(client, TEACHER)
+    assert client.post("/ai/speech/status", json={"ids": [key]}).json() == {}
+    assert client.put(upload, content=b"<html>").status_code == 415
+    assert client.put("/ai/speech/nohex?voice_id=v&model_id=m", content=b"ID3").status_code == 422
+    assert client.put(upload, content=b"ID3-local").status_code == 204
+    assert client.post("/ai/speech/status", json={"ids": [key, "otro"]}).json() == {
+        key: {"voice_id": "v", "model_id": "m"}
+    }
+    assert calls == []  # uploaded, not generated: ElevenLabs is never called
+
+    login_as(client, STUDENT)
+    assert client.get(f"/ai/speech/{key}").content == b"ID3-local"
