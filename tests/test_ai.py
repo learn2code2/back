@@ -1,12 +1,19 @@
+import hashlib
 import json
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from app.config import Settings, get_settings
+from app.db import get_session
 from app.main import app
 from app.routes.ai import get_http
+from tests.conftest import login_as
+
+TEACHER = "usr_demoteacher"
+STUDENT = "usr_demostudent1"
 
 calls: list[httpx.Request] = []
 
@@ -40,8 +47,9 @@ def settings(**keys: str) -> Settings:
 
 
 @pytest.fixture
-def client():
+def client(session: Session):
     calls.clear()
+    app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_http] = fake_http
     app.dependency_overrides[get_settings] = lambda: settings(
         openai_api_key="sk-test", eleven_labs_key="xi-test"
@@ -71,6 +79,7 @@ def test_chat_forwards_messages_with_server_key(client: TestClient) -> None:
 
 
 def test_speech_returns_audio(client: TestClient) -> None:
+    login_as(client, TEACHER)
     response = client.post("/ai/speech", json={"text": "total empieza valiendo 0"})
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/mpeg"
@@ -82,6 +91,7 @@ def test_speech_returns_audio(client: TestClient) -> None:
 
 
 def test_speech_reports_upstream_errors(client: TestClient) -> None:
+    login_as(client, TEACHER)
     response = client.post("/ai/speech", json={"text": "hola", "voice_id": "mala"})
     assert response.status_code == 502
     assert "invalid_api_key" in response.json()["detail"]
@@ -90,6 +100,7 @@ def test_speech_reports_upstream_errors(client: TestClient) -> None:
 def test_missing_keys_give_clear_errors(client: TestClient) -> None:
     app.dependency_overrides[get_settings] = lambda: settings()
     chat = client.post("/ai/chat", json={"messages": [{"role": "user", "content": "x"}]})
+    login_as(client, TEACHER)
     speech = client.post("/ai/speech", json={"text": "x"})
     assert chat.status_code == 503 and "OPENAI_API_KEY" in chat.json()["detail"]
     assert speech.status_code == 503 and "ELEVEN_LABS_KEY" in speech.json()["detail"]
@@ -97,5 +108,27 @@ def test_missing_keys_give_clear_errors(client: TestClient) -> None:
 
 
 def test_rejects_oversized_speech(client: TestClient) -> None:
+    login_as(client, TEACHER)
     response = client.post("/ai/speech", json={"text": "a" * 2_501})
     assert response.status_code == 422
+
+
+def test_speech_is_stored_once_and_shared_with_students(client: TestClient) -> None:
+    text = "total empieza valiendo 0"
+    key = hashlib.sha256(text.encode()).hexdigest()
+    assert client.post("/ai/speech", json={"text": text}).status_code == 401
+    login_as(client, STUDENT)
+    assert client.post("/ai/speech", json={"text": text}).status_code == 403
+    assert client.get(f"/ai/speech/{key}").status_code == 404
+
+    login_as(client, TEACHER)
+    assert client.post("/ai/speech", json={"text": text}).content == b"ID3-audio"
+    assert client.post("/ai/speech", json={"text": text}).content == b"ID3-audio"
+    assert len(calls) == 1  # the second time it comes from the database, without paying again
+    client.post("/ai/speech", json={"text": text, "voice_id": "otra"})
+    assert len(calls) == 2  # another voice replaces it
+
+    login_as(client, STUDENT)
+    audio = client.get(f"/ai/speech/{key}")
+    assert audio.status_code == 200 and audio.content == b"ID3-audio"
+    assert audio.headers["content-type"] == "audio/mpeg"
