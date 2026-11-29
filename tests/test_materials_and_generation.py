@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from app.config import Settings, get_settings
 from app.main import app
-from app.models import Artifact, ArtifactPrerequisite
+from app.models import Artifact, ArtifactPrerequisite, Topic
 from app.routes import generation as generation_routes
 from app.routes.ai import get_http
 from app.services import generation
@@ -188,14 +188,51 @@ def test_plan_uses_material_and_cleans_prerequisites(
     login_as(client, "usr_demoteacher")
     material = upload(client, "notes.txt", b"Use the word iteration, never loop.").json()
     response = client.post(
-        "/topics/top_demo1/plan",
-        json={"prompt": "Teach for loops", "material_ids": [material["id"]], "locale": "en"},
+        "/subjects/sub_demo/plan",
+        json={
+            "prompt": "Teach for loops",
+            "topic_id": "top_demo1",
+            "material_ids": [material["id"]],
+            "locale": "en",
+        },
     )
     assert response.status_code == 200
     plan = response.json()
     assert [a["prerequisites"] for a in plan["artifacts"]] == [[], [0]]
     sent = fake_openai.prompts[-1][1]["content"]
     assert "Use the word iteration" in sent and "Teach for loops" in sent
+    assert "Other topics of the subject:" in sent
+
+
+def test_plan_revision_sends_the_previous_plan(
+    client: TestClient, demo: Session, fake_openai: FakeOpenAI
+) -> None:
+    login_as(client, "usr_demoteacher")
+    body = {"prompt": "remove the second one", "new_topic": {"title": "Loops"}}
+    response = client.post("/subjects/sub_demo/plan", json=body | {"previous_plan": PLAN})
+    assert response.status_code == 200
+    sent = fake_openai.prompts[-1][1]["content"]
+    assert "change to the current plan" in sent and "Predict the total" in sent
+
+
+@pytest.mark.parametrize(
+    ("where", "code", "detail"),
+    [
+        ({}, 422, "topic_or_new_topic_required"),
+        (
+            {"topic_id": "top_demo1", "new_topic": {"title": "X"}},
+            422,
+            "topic_or_new_topic_required",
+        ),
+        ({"topic_id": "top_nope"}, 404, "topic_not_found"),
+    ],
+)
+def test_plan_needs_one_destination(
+    client: TestClient, demo: Session, fake_openai: FakeOpenAI, where: dict, code: int, detail: str
+) -> None:
+    login_as(client, "usr_demoteacher")
+    response = client.post("/subjects/sub_demo/plan", json={"prompt": "x"} | where)
+    assert (response.status_code, response.json()["detail"]) == (code, detail)
 
 
 def test_generate_saves_valid_artifacts_with_prerequisites(
@@ -204,12 +241,17 @@ def test_generate_saves_valid_artifacts_with_prerequisites(
     login_as(client, "usr_demoteacher")
     before = len(demo.exec(select(Artifact).where(Artifact.topic_id == "top_demo1")).all())
     started = client.post(
-        "/topics/top_demo1/generate",
-        json={"prompt": "Teach for loops", "locale": "en", "artifacts": PLAN["artifacts"]},
+        "/subjects/sub_demo/generate",
+        json={
+            "prompt": "Teach for loops",
+            "topic_id": "top_demo1",
+            "locale": "en",
+            "artifacts": PLAN["artifacts"],
+        },
     )
     assert started.status_code == 202
     job = client.get(f"/generation-jobs/{started.json()['id']}").json()
-    assert job["status"] == "done"
+    assert job["status"] == "done" and job["topic_id"] == "top_demo1"
     assert [i["status"] for i in job["items"]] == ["saved", "saved"]
     assert fake_openai.broke_once  # the invalid answer was retried
 
@@ -225,15 +267,55 @@ def test_generate_saves_valid_artifacts_with_prerequisites(
     assert (practice_id, theory_id) in {(link.artifact_id, link.prerequisite_id) for link in links}
 
 
+def test_generate_creates_the_new_topic_at_the_end(
+    client: TestClient, demo: Session, fake_openai: FakeOpenAI
+) -> None:
+    login_as(client, "usr_demoteacher")
+    topics = demo.exec(select(Topic).where(Topic.subject_id == "sub_demo")).all()
+    started = client.post(
+        "/subjects/sub_demo/generate",
+        json={
+            "prompt": "Functions",
+            "new_topic": {"title": "Functions", "description": "def and return"},
+            "artifacts": PLAN["artifacts"][:1],
+        },
+    ).json()
+    assert started["topic_id"] is None and started["topic_title"] == "Functions"
+    job = client.get(f"/generation-jobs/{started['id']}").json()
+    topic = demo.get(Topic, job["topic_id"])
+    assert topic.title == "Functions" and topic.position == len(topics) + 1
+    assert demo.get(Artifact, job["items"][0]["artifact_id"]).topic_id == topic.id
+
+
+def test_no_new_topic_when_nothing_comes_out(
+    client: TestClient, demo: Session, fake_openai: FakeOpenAI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def always_broken(*_, **__) -> Completion:
+        return Completion("not json", 1, 1)
+
+    monkeypatch.setattr(generation, "complete", always_broken)
+    login_as(client, "usr_demoteacher")
+    before = len(demo.exec(select(Topic)).all())
+    started = client.post(
+        "/subjects/sub_demo/generate",
+        json={"prompt": "x", "new_topic": {"title": "Empty"}, "artifacts": PLAN["artifacts"]},
+    ).json()
+    job = client.get(f"/generation-jobs/{started['id']}").json()
+    assert job["status"] == "failed" and job["topic_id"] is None
+    assert all(i["status"] == "failed" and i["errors"] for i in job["items"])
+    assert len(demo.exec(select(Topic)).all()) == before
+
+
 def test_generation_is_only_for_the_owner(
     client: TestClient, demo: Session, fake_openai: FakeOpenAI
 ) -> None:
     login_as(client, "usr_demostudent1")
-    body = {"prompt": "x", "artifacts": PLAN["artifacts"]}
-    assert client.post("/topics/top_demo1/plan", json={"prompt": "x"}).status_code == 403
-    assert client.post("/topics/top_demo1/generate", json=body).status_code == 403
+    body = {"prompt": "x", "topic_id": "top_demo1", "artifacts": PLAN["artifacts"]}
+    plan = {"prompt": "x", "topic_id": "top_demo1"}
+    assert client.post("/subjects/sub_demo/plan", json=plan).status_code == 403
+    assert client.post("/subjects/sub_demo/generate", json=body).status_code == 403
     login_as(client, "usr_demoteacher")
-    job = client.post("/topics/top_demo1/generate", json=body).json()
+    job = client.post("/subjects/sub_demo/generate", json=body).json()
     login_as(client, "usr_demostudent1")
     assert client.get(f"/generation-jobs/{job['id']}").status_code == 403
 

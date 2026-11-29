@@ -84,6 +84,7 @@ class TopicContext:
     topic_title: str
     topic_description: str
     existing_titles: list[str]
+    other_topics: list[str]
     locale: str
     language: str
     materials: str = ""  # materials_prompt(...)
@@ -111,6 +112,7 @@ def context_block(ctx: TopicContext) -> str:
         f"Topic: {ctx.topic_title}",
         f"Topic description: {ctx.topic_description or '-'}",
         f"Artifacts already in the topic: {', '.join(ctx.existing_titles) or 'none'}",
+        f"Other topics of the subject: {', '.join(ctx.other_topics) or 'none'}",
         f"Content language: {LOCALE_NAMES[ctx.locale]} (locale {ctx.locale})",
         f"Programming language for code: {ctx.language}",
     ]
@@ -125,7 +127,12 @@ def context_block(ctx: TopicContext) -> str:
 
 
 async def make_plan(
-    http: httpx.AsyncClient, settings: Settings, ctx: TopicContext, prompt: str, max_items: int
+    http: httpx.AsyncClient,
+    settings: Settings,
+    ctx: TopicContext,
+    prompt: str,
+    max_items: int,
+    previous: Plan | None = None,
 ) -> Plan:
     system = f"""You plan the content of one topic of a programming course for a teacher.
 Content is made of artifacts. Each artifact is either:
@@ -142,9 +149,16 @@ and what it contains, 1-3 sentences, specific enough to write it), template (one
 and prerequisites (indexes, 0-based, of earlier artifacts of this plan the student must
 complete first; usually the theory it practices). Write the summary (1-2 sentences) and every
 text in the content language."""
+    request = f"{context_block(ctx)}\n\nThe teacher asks:\n{prompt}"
+    if previous is not None:
+        request += (
+            "\n\nThis is a change to the current plan below: apply what the teacher asks and keep"
+            " everything they didn't ask to change (titles, order, goals). Current plan:\n"
+            + previous.model_dump_json()
+        )
     messages = [
         {"role": "system", "content": system},
-        {"role": "user", "content": f"{context_block(ctx)}\n\nThe teacher asks:\n{prompt}"},
+        {"role": "user", "content": request},
     ]
     answer = await complete(http, settings, messages, schema=PLAN_SCHEMA, schema_name="plan")
     plan = Plan.model_validate_json(answer.text)
