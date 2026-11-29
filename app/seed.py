@@ -64,8 +64,13 @@ DEMO_TOPICS = [
         ],
     ),
 ]
-# (artifact, prerequisite): "Completa el hueco" after seeing the accumulator's trace.
-DEMO_PREREQUISITES = [("art_demo13", "art_demo11")]
+# (artifact, prerequisite). Only prerequisites lock artifacts: "Completa el hueco" after the
+# accumulator's trace, and each island opens from the last artifact of the previous one.
+DEMO_PREREQUISITES = [
+    ("art_demo13", "art_demo11"),
+    ("art_demo21", "art_demo13"),
+    ("art_demo31", "art_demo23"),
+]
 
 
 def seed_users(session: Session) -> int:

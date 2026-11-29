@@ -1,4 +1,8 @@
-"""Subjects: the teacher's list, creation and edits, the student's list and joining by code."""
+"""Subjects: the teacher's list, creation and edits, the student's list and joining by code.
+
+`GET /subjects/{id}` is the whole map: topics and artifacts (without documents) and, for
+each artifact, the user's progress and whether it is locked for them.
+"""
 
 import secrets
 
@@ -9,7 +13,17 @@ from sqlmodel import Session, select
 
 from app.deps import CurrentUser, SessionDep, Student, Teacher
 from app.models import Artifact, Enrollment, Progress, Subject, Topic
-from app.world import check_member, check_owner, get_subject
+from app.routes.content import ArtifactBase, TopicOut, topic_out
+from app.world import (
+    check_member,
+    check_owner,
+    get_subject,
+    locked_artifacts,
+    subject_artifacts,
+    subject_prerequisites,
+    subject_progress,
+    subject_topics,
+)
 
 router = APIRouter(tags=["subjects"])
 
@@ -39,6 +53,29 @@ class SubjectSummary(BaseModel):
     topic_count: int
     artifact_count: int
     completed_count: int | None  # only for students
+
+
+class ProgressSummary(BaseModel):
+    status: str
+    attempts: int
+
+
+class ArtifactNode(ArtifactBase):
+    progress: ProgressSummary | None  # the user's own; null if not started
+    locked: bool  # a prerequisite is not completed; never for the subject's teacher
+
+
+class TopicNode(TopicOut):
+    artifacts: list[ArtifactNode]
+
+
+class SubjectDetail(BaseModel):
+    id: str
+    teacher_id: str
+    title: str
+    description: str
+    join_code: str | None  # only for the subject's teacher
+    topics: list[TopicNode]
 
 
 def new_join_code(session: Session) -> str:
@@ -139,12 +176,42 @@ def join_subject(
 
 
 @router.get("/subjects/{subject_id}")
-def read_subject(subject_id: str, user: CurrentUser, session: SessionDep) -> SubjectSummary:
-    """For the subject's teacher or an enrolled student (with their completed count)."""
+def read_subject(subject_id: str, user: CurrentUser, session: SessionDep) -> SubjectDetail:
+    """For the subject's teacher or an enrolled student. Topics and artifacts by position."""
     subject = get_subject(session, subject_id)
     check_member(session, user, subject)
-    student_id = None if subject.teacher_id == user.id else user.id
-    return summaries(session, [subject.id], student_id)[0]
+    is_teacher = subject.teacher_id == user.id
+    prerequisites = subject_prerequisites(session, subject_id)
+    progress = {p.artifact_id: p for p in subject_progress(session, subject_id, user.id)}
+    completed = {i for i, p in progress.items() if p.status == "completed"}
+    locked = set() if is_teacher else locked_artifacts(prerequisites, completed)
+    artifacts = subject_artifacts(session, subject_id)
+
+    def node(artifact: Artifact) -> ArtifactNode:
+        own = progress.get(artifact.id)
+        return ArtifactNode(
+            **artifact.model_dump(include=set(ArtifactBase.model_fields) - {"prerequisite_ids"}),
+            prerequisite_ids=prerequisites.get(artifact.id, []),
+            progress=None
+            if own is None
+            else ProgressSummary(status=own.status, attempts=own.attempts),
+            locked=artifact.id in locked,
+        )
+
+    return SubjectDetail(
+        id=subject.id,
+        teacher_id=subject.teacher_id,
+        title=subject.title,
+        description=subject.description,
+        join_code=subject.join_code if is_teacher else None,
+        topics=[
+            TopicNode(
+                **topic_out(topic).model_dump(),
+                artifacts=[node(a) for a in artifacts if a.topic_id == topic.id],
+            )
+            for topic in subject_topics(session, subject_id)
+        ],
+    )
 
 
 @router.patch("/subjects/{subject_id}")

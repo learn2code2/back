@@ -1,4 +1,4 @@
-"""The student's world: the subject's map with its content, and their progress.
+"""The student's progress in the world (the subject's map is `GET /subjects/{id}`).
 
 `attempts` counts how many times the user started an artifact: 1 when the first progress
 is saved, +1 each time the player sends `new_attempt` (it restarts the artifact). Saving
@@ -16,33 +16,16 @@ from sqlmodel import Session
 
 from app.deps import CurrentUser, SessionDep
 from app.models import Artifact, Enrollment, Progress, Subject, User
-from app.routes.content import ArtifactOut, TopicOut, artifact_out, topic_out
 from app.world import (
     check_member,
     get_artifact,
     get_subject,
-    locked_artifacts,
-    subject_artifacts,
+    is_locked,
     subject_of_artifact,
-    subject_prerequisites,
     subject_progress,
-    subject_topics,
 )
 
 router = APIRouter(tags=["world"])
-
-
-class TopicTree(TopicOut):
-    artifacts: list[ArtifactOut]
-
-
-class SubjectTree(BaseModel):
-    id: str
-    teacher_id: str
-    title: str
-    description: str
-    join_code: str | None  # only for the subject's teacher
-    topics: list[TopicTree]
 
 
 class ProgressIn(BaseModel):
@@ -64,14 +47,7 @@ def progress_list(session: Session, subject_id: str, user: User) -> list[Progres
 
 
 def check_unlocked(session: Session, user: User, subject: Subject, artifact: Artifact) -> None:
-    if subject.teacher_id == user.id:
-        return
-    completed = {
-        p.artifact_id
-        for p in subject_progress(session, subject.id, user.id)
-        if p.status == "completed"
-    }
-    if artifact.id in locked_artifacts(session, subject.id, completed):
+    if is_locked(session, user, subject, artifact):
         raise HTTPException(status.HTTP_409_CONFLICT, "artifact_locked")
 
 
@@ -81,32 +57,6 @@ def touch_enrollment(session: Session, user: User, subject: Subject, artifact: A
         enrollment.last_artifact_id = artifact.id
         enrollment.last_seen_at = datetime.now(UTC)
         session.add(enrollment)
-
-
-@router.get("/subjects/{subject_id}/tree")
-def subject_tree(subject_id: str, user: CurrentUser, session: SessionDep) -> SubjectTree:
-    subject = get_subject(session, subject_id)
-    check_member(session, user, subject)
-    prerequisites = subject_prerequisites(session, subject_id)
-    artifacts = subject_artifacts(session, subject_id)
-    return SubjectTree(
-        id=subject.id,
-        teacher_id=subject.teacher_id,
-        title=subject.title,
-        description=subject.description,
-        join_code=subject.join_code if subject.teacher_id == user.id else None,
-        topics=[
-            TopicTree(
-                **topic_out(topic).model_dump(),
-                artifacts=[
-                    artifact_out(a, prerequisites.get(a.id, []))
-                    for a in artifacts
-                    if a.topic_id == topic.id
-                ],
-            )
-            for topic in subject_topics(session, subject_id)
-        ],
-    )
 
 
 @router.get("/subjects/{subject_id}/progress")

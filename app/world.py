@@ -1,14 +1,13 @@
 """Rules shared by the content routes, the world routes and the seed.
 
 Access (who can see or edit a subject), the minimal document check, prerequisites
-(same subject, no cycles), positions (1-based, compact) and the lock rules of the world map.
+(same subject, no cycles), positions (1-based, compact) and the lock rule of the world map.
 """
 
 from collections import defaultdict
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models import Artifact, ArtifactPrerequisite, Enrollment, Progress, Subject, Topic, User
@@ -76,14 +75,23 @@ def document_fields(document: dict[str, Any]) -> tuple[str, str]:
         raise invalid("title must be a non-empty string")
     if document.get("kind") not in ARTIFACT_KINDS:
         raise invalid("kind must be one of " + ", ".join(ARTIFACT_KINDS))
-    if not isinstance(document.get("screens"), list):
-        raise invalid("screens must be a list")
     return title.strip(), document["kind"]
 
 
 def apply_document(artifact: Artifact, document: dict[str, Any]) -> None:
     artifact.title, artifact.kind = document_fields(document)
     artifact.document = document
+
+
+def empty_document(title: str, kind: str) -> dict[str, Any]:
+    """The smallest valid document, for artifacts created without one."""
+    return {"format": DOCUMENT_FORMAT, "title": title, "kind": kind, "screens": []}
+
+
+def rename_artifact(artifact: Artifact, title: str) -> None:
+    """Keeps the column and the document's `title` in sync."""
+    artifact.title = title
+    artifact.document = {**artifact.document, "title": title}
 
 
 # Prerequisites
@@ -178,22 +186,17 @@ def topic_artifacts(session: Session, topic_id: str) -> list[Artifact]:
     )
 
 
-def next_position(session: Session, column: Any, parent: Any, parent_id: str) -> int:
-    last = session.exec(select(func.max(column)).where(parent == parent_id)).one()
-    return (last or 0) + 1
-
-
 def compact(rows: list[Topic] | list[Artifact]) -> None:
     for position, row in enumerate(rows, 1):
         row.position = position
 
 
-def reorder(rows: list[Topic] | list[Artifact], ids: list[str]) -> None:
-    """`ids` must list every row exactly once."""
-    by_id = {row.id: row for row in rows}
-    if sorted(ids) != sorted(by_id):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "ids_mismatch")
-    compact([by_id[i] for i in ids])
+def place(rows: list[Topic] | list[Artifact], row: Topic | Artifact, position: int | None) -> None:
+    """Put `row` at `position` among `rows` (clamped to 1..n; None: last) and compact them."""
+    others = [r for r in rows if r.id != row.id]
+    index = len(others) if position is None else min(max(position, 1), len(others) + 1) - 1
+    others.insert(index, row)
+    compact(others)
 
 
 # World
@@ -222,25 +225,28 @@ def subject_progress(session: Session, subject_id: str, user_id: str) -> list[Pr
     )
 
 
-def locked_artifacts(session: Session, subject_id: str, completed: set[str]) -> set[str]:
-    """Same rules as the front's `worldRules.ts`.
+def completed_ids(session: Session, subject_id: str, user_id: str) -> set[str]:
+    return {
+        p.artifact_id
+        for p in subject_progress(session, subject_id, user_id)
+        if p.status == "completed"
+    }
 
-    An artifact is locked if a prerequisite is not completed or an earlier topic is not
-    complete. Order inside a topic is free; a topic without artifacts counts as complete.
+
+def locked_artifacts(prerequisites: dict[str, list[str]], completed: set[str]) -> set[str]:
+    """Same rule as the front: locked while any prerequisite is not completed.
+
+    Topics and positions never lock anything; the subject's teacher is never locked.
     """
-    by_topic: dict[str, list[Artifact]] = defaultdict(list)
-    for artifact in subject_artifacts(session, subject_id):
-        by_topic[artifact.topic_id].append(artifact)
-    prerequisites = subject_prerequisites(session, subject_id)
+    return {
+        artifact_id
+        for artifact_id, required in prerequisites.items()
+        if any(p not in completed for p in required)
+    }
 
-    locked: set[str] = set()
-    earlier_complete = True
-    for topic in subject_topics(session, subject_id):
-        artifacts = by_topic[topic.id]
-        for artifact in artifacts:
-            if not earlier_complete or any(
-                p not in completed for p in prerequisites.get(artifact.id, [])
-            ):
-                locked.add(artifact.id)
-        earlier_complete = earlier_complete and all(a.id in completed for a in artifacts)
-    return locked
+
+def is_locked(session: Session, user: User, subject: Subject, artifact: Artifact) -> bool:
+    if subject.teacher_id == user.id:
+        return False
+    completed = completed_ids(session, subject.id, user.id)
+    return any(p not in completed for p in prerequisite_ids(session, artifact.id))
