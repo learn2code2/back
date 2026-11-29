@@ -16,15 +16,17 @@ from functools import lru_cache
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
-from app.deps import CurrentUser, SessionDep, Teacher
+from app.deps import CurrentUser, SessionDep, Teacher, current_user, require_role
 from app.models import SpeechClip
+from app.routes.materials import own_materials
 from app.services import class_results, simulated_class
 from app.services.class_results import ClassResults, StudentResults
 from app.services.insights import ClassSummary, draft_message, summarize_class
+from app.services.materials import materials_prompt
 from app.services.openai_client import OpenAIError, complete, upstream_detail
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -51,6 +53,9 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
     model: str | None = None
+    # The teacher's material for this turn: needs a teacher session and their subject.
+    subject_id: str | None = None
+    material_ids: list[str] = Field(default=[], max_length=20)
 
 
 class ChatResponse(BaseModel):
@@ -89,15 +94,36 @@ def status(settings: SettingsDep) -> Status:
     )
 
 
+def with_materials(
+    body: ChatRequest, request: Request, session: SessionDep
+) -> list[dict[str, str]]:
+    """The messages, plus the chosen material as a system message after the first one."""
+    messages = [m.model_dump() for m in body.messages]
+    if not body.material_ids:
+        return messages
+    if body.subject_id is None:
+        raise HTTPException(422, "subject_id_required")
+    user = require_role("teacher")(current_user(request, session))
+    text = materials_prompt(own_materials(session, user, body.subject_id, body.material_ids))
+    note = {
+        "role": "system",
+        "content": "The teacher's material. Base the content on it and don't contradict it:\n"
+        + text,
+    }
+    first = 1 if messages[0]["role"] == "system" else 0
+    return messages[:first] + [note] + messages[first:]
+
+
 @router.post("/chat")
-async def chat(body: ChatRequest, settings: SettingsDep, http: HttpDep) -> ChatResponse:
+async def chat(
+    body: ChatRequest, request: Request, session: SessionDep, settings: SettingsDep, http: HttpDep
+) -> ChatResponse:
     """Un turno del chat del editor. La IA responde siempre en JSON."""
     if sum(len(m.content) for m in body.messages) > MAX_CHARS_CHAT:
         raise HTTPException(413, "La conversación es demasiado larga")
+    messages = with_materials(body, request, session)
     try:
-        answer = await complete(
-            http, settings, [m.model_dump() for m in body.messages], model=body.model
-        )
+        answer = await complete(http, settings, messages, model=body.model)
     except OpenAIError as error:
         raise openai_failure(error) from error
     return ChatResponse(
