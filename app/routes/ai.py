@@ -9,6 +9,7 @@ Análisis de la clase (docs/ACTIVITY_AND_CHAT.md): de momento sobre la clase sim
 la tabla `events`, las rutas de /subjects/:id/… usarán los mismos servicios con datos reales.
 """
 
+import hashlib
 from collections.abc import AsyncIterator
 from datetime import datetime
 from functools import lru_cache
@@ -19,6 +20,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.deps import CurrentUser, SessionDep, Teacher
+from app.models import SpeechClip
 from app.services import class_results, simulated_class
 from app.services.class_results import ClassResults, StudentResults
 from app.services.insights import ClassSummary, draft_message, summarize_class
@@ -102,18 +105,37 @@ async def chat(body: ChatRequest, settings: SettingsDep, http: HttpDep) -> ChatR
     )
 
 
+def clip_id(text: str) -> str:
+    """SHA-256 (hex) of the narrated text: the player computes the same one to ask for the audio."""
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 @router.post("/speech", response_class=Response)
-async def speech(body: SpeechRequest, settings: SettingsDep, http: HttpDep) -> Response:
-    """Narra un texto con ElevenLabs y devuelve el audio (mp3)."""
+async def speech(
+    body: SpeechRequest,
+    user: Teacher,
+    session: SessionDep,
+    settings: SettingsDep,
+    http: HttpDep,
+) -> Response:
+    """Narra un texto con ElevenLabs (solo el profe) y lo guarda para todos los alumnos.
+
+    Si ya está generado con la misma voz y modelo, lo devuelve sin volver a pagarlo.
+    """
+    voice_id = body.voice_id or settings.eleven_labs_voice_id
+    model_id = body.model_id or settings.eleven_labs_model
+    key = clip_id(body.text)
+    clip = session.get(SpeechClip, key)
+    if clip is not None and clip.voice_id == voice_id and clip.model_id == model_id:
+        return Response(content=clip.audio, media_type="audio/mpeg")
     if not settings.eleven_labs_key:
         raise HTTPException(503, "Falta ELEVEN_LABS_KEY en el .env del back")
-    voice_id = body.voice_id or settings.eleven_labs_voice_id
     try:
         response = await http.post(
             ELEVEN_LABS_URL.format(voice_id=voice_id),
             params={"output_format": "mp3_44100_128"},
             headers={"xi-api-key": settings.eleven_labs_key, "Accept": "audio/mpeg"},
-            json={"text": body.text, "model_id": body.model_id or settings.eleven_labs_model},
+            json={"text": body.text, "model_id": model_id},
         )
     except httpx.HTTPError as error:
         raise HTTPException(502, f"No se pudo contactar con ElevenLabs: {error}") from error
@@ -121,7 +143,25 @@ async def speech(body: SpeechRequest, settings: SettingsDep, http: HttpDep) -> R
         raise HTTPException(
             502, f"ElevenLabs respondió {response.status_code}: {upstream_detail(response)}"
         )
+    clip = clip or SpeechClip(id=key, voice_id=voice_id, model_id=model_id, chars=0, audio=b"")
+    clip.voice_id, clip.model_id = voice_id, model_id
+    clip.chars, clip.audio = len(body.text), response.content
+    session.add(clip)
+    session.commit()
     return Response(content=response.content, media_type="audio/mpeg")
+
+
+@router.get("/speech/{key}", response_class=Response)
+def speech_clip(key: str, user: CurrentUser, session: SessionDep) -> Response:
+    """El audio ya generado de un texto (`key` = SHA-256 del texto), para el player del alumno."""
+    clip = session.get(SpeechClip, key)
+    if clip is None:
+        raise HTTPException(404, "speech_not_found")
+    return Response(
+        content=clip.audio,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "private, max-age=300"},
+    )
 
 
 # ---------- análisis de la clase (docs/ACTIVITY_AND_CHAT.md) ----------
