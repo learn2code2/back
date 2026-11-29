@@ -4,7 +4,7 @@ Extends `DATA_MODEL.md`. Goal: the teacher sees how the class is doing, the AI s
 suggests actions, and the teacher talks to each student in a chat. **The teacher is always in the
 loop: the AI proposes (summaries, message drafts, reply suggestions); the teacher decides and sends.**
 
-Status: the analysis and the AI work today on a **simulated class** (`app/services/simulated_class.py`,
+Status: the chat and the results are real (below). The AI also works on a **simulated class** (`app/services/simulated_class.py`,
 `POST /ai/class-summary`, `POST /ai/feedback-draft`). The tables below are the agreed contract;
 they get a migration once the front ↔ back integration is merged.
 
@@ -100,7 +100,20 @@ students only see their own data and their own conversation.
 | `POST /conversations/:id/draft` | teacher | the AI drafts a message for this student from their results (and the conversation) |
 | `POST /conversations/:id/read` | both | marks as read |
 
-**Available now (no tables yet), in `app/routes/ai.py`:**
+**Available now, in `app/routes/chat.py` (tables `conversations` and `messages`):** a conversation is
+addressed by subject and student, so nobody needs its id. Clients poll every 5 s.
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /subjects/:id/conversations` | teacher | inbox: conversations with messages and `unread_by_teacher` |
+| `GET /subjects/:id/students/:student/messages?after=` | teacher, that student | `{ messages, unread_by_teacher, unread_by_student }` |
+| `POST /subjects/:id/students/:student/messages` | teacher, that student | `{ body, origin?, context? }`; a student's message is always `student` |
+| `POST /subjects/:id/students/:student/read` | teacher, that student | marks the other side's messages as read |
+| `GET /subjects/:id/results` | teacher | `ClassResults` of the enrolled students from `progress` (no events yet: no wrong answers, hints or misconceptions; stuck = started 3+ times without finishing) |
+
+Drafts (`status`) are not stored yet: the teacher's draft lives in the editor until it's sent.
+
+**Also available (no tables), in `app/routes/ai.py`:**
 
 | Method and path | What |
 |---|---|
