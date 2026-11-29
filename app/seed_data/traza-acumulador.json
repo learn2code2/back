@@ -1,0 +1,336 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_traza_acumulador",
+  "title": "Cómo funciona un acumulador",
+  "kind": "theory",
+  "concepts": [
+    "for-loop",
+    "accumulator"
+  ],
+  "language": "python",
+  "completion": "all_screens",
+  "hints": [
+    {
+      "level": 1,
+      "text": "Mira el valor que tenía total en el paso anterior."
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "objects": [
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "total = 0\nfor n in notas:\n    total += n\nprint(total)",
+          "annotations": [
+            {
+              "line": 3,
+              "text": "+= suma y guarda"
+            }
+          ],
+          "bindings": [
+            {
+              "name": "notas",
+              "object": "a1"
+            },
+            {
+              "name": "total",
+              "object": "v1"
+            },
+            {
+              "name": "n",
+              "object": "v2"
+            }
+          ],
+          "output": "k1"
+        },
+        {
+          "id": "a1",
+          "type": "array",
+          "zone": "right",
+          "name": "notas",
+          "values": [
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": "v1",
+          "type": "variable",
+          "zone": "right",
+          "name": "total",
+          "value": null
+        },
+        {
+          "id": "v2",
+          "type": "variable",
+          "zone": "right",
+          "name": "n",
+          "value": null
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": []
+        },
+        {
+          "id": "q1",
+          "type": "choice",
+          "zone": "bottom",
+          "visible": false,
+          "prompt": "¿Cuánto valdrá total después de esta línea?",
+          "options": [
+            {
+              "id": "a",
+              "text": "12",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "text": "7",
+              "misconception": "overwrites-accumulator",
+              "feedback": "total no se sustituye: se le suma n."
+            },
+            {
+              "id": "c",
+              "text": "5",
+              "misconception": "variable-does-not-change",
+              "feedback": "total cambia en cada vuelta del bucle."
+            }
+          ],
+          "correctFeedback": "¡Bien! 5 + 7 = 12."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "zone": "bottom",
+          "variant": "hint",
+          "visible": false,
+          "content": "`total += n` es lo mismo que `total = total + n`."
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "origin": "trace",
+          "narration": "total empieza valiendo 0",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 1
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "origin": "trace",
+          "narration": "n toma el primer valor de la lista",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 2
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 5
+            },
+            {
+              "object": "a1",
+              "property": "pointers",
+              "value": [
+                {
+                  "name": "n",
+                  "index": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "origin": "trace",
+          "narration": "Se suma n a total",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "origin": "trace",
+          "narration": "Siguiente vuelta: n vale 7",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 2
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 7
+            },
+            {
+              "object": "a1",
+              "property": "pointers",
+              "value": [
+                {
+                  "name": "n",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "origin": "manual",
+          "waitFor": "q1",
+          "narration": "Antes de seguir: ¿qué pasará ahora?",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "t6",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 12
+            },
+            {
+              "object": "v1",
+              "property": "emphasis",
+              "value": "highlighted"
+            },
+            {
+              "object": "q1",
+              "property": "visible",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "t7",
+          "origin": "trace",
+          "narration": "Última vuelta: n vale 9",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 2
+            },
+            {
+              "object": "v2",
+              "property": "value",
+              "value": 9
+            },
+            {
+              "object": "a1",
+              "property": "pointers",
+              "value": [
+                {
+                  "name": "n",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "object": "v1",
+              "property": "emphasis",
+              "value": "normal"
+            }
+          ]
+        },
+        {
+          "id": "t8",
+          "origin": "trace",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 3
+            },
+            {
+              "object": "v1",
+              "property": "value",
+              "value": 21
+            }
+          ]
+        },
+        {
+          "id": "t9",
+          "origin": "trace",
+          "narration": "Se imprime el total",
+          "changes": [
+            {
+              "object": "c1",
+              "property": "activeLine",
+              "value": 4
+            },
+            {
+              "object": "k1",
+              "property": "lines",
+              "value": [
+                "21"
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "event": "answer",
+            "object": "q1",
+            "if": {
+              "misconception": "overwrites-accumulator"
+            }
+          },
+          "do": [
+            {
+              "action": "show",
+              "object": "n1"
+            },
+            {
+              "action": "go_to_step",
+              "step": "t3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

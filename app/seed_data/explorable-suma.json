@@ -1,0 +1,113 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_explorable",
+  "title": "Explora: el acumulador con tus datos",
+  "kind": "theory",
+  "concepts": [
+    "accumulator",
+    "for-loop"
+  ],
+  "language": "python",
+  "completion": "all_screens",
+  "hints": [],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "code-state",
+      "steps": [],
+      "objects": [
+        {
+          "id": "c1",
+          "type": "code",
+          "zone": "left",
+          "source": "total = 0\nfor n in notas:\n    total += n\nprint(total)",
+          "bindings": [
+            {
+              "name": "notas",
+              "object": "a1"
+            },
+            {
+              "name": "total",
+              "object": "v1"
+            }
+          ],
+          "output": "k1",
+          "annotations": [
+            {
+              "line": 1,
+              "text": "empieza en 0"
+            },
+            {
+              "line": 3,
+              "text": "suma y guarda"
+            }
+          ]
+        },
+        {
+          "id": "a1",
+          "type": "array",
+          "zone": "right",
+          "name": "notas",
+          "values": [
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": "v1",
+          "type": "variable",
+          "zone": "right",
+          "name": "total",
+          "value": null
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": []
+        },
+        {
+          "id": "ctl1",
+          "type": "control",
+          "zone": "bottom",
+          "variant": "number_list",
+          "label": "Cambia las notas:",
+          "target": "a1"
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "zone": "bottom",
+          "variant": "hint",
+          "content": "Prueba con una lista **vacía** o con números negativos. ¿Qué imprime? ¿Por qué?"
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "event": "enter_screen"
+          },
+          "do": [
+            {
+              "action": "run",
+              "object": "c1"
+            }
+          ]
+        },
+        {
+          "when": {
+            "event": "change",
+            "object": "ctl1"
+          },
+          "do": [
+            {
+              "action": "run",
+              "object": "c1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

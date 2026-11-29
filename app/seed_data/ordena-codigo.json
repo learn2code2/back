@@ -1,0 +1,91 @@
+{
+  "format": "classroom-artifact/1",
+  "id": "art_ordena",
+  "title": "Ordena: sumar una lista",
+  "kind": "practice",
+  "concepts": [
+    "for-loop",
+    "accumulator"
+  ],
+  "language": "python",
+  "completion": "all_interactives_solved",
+  "hints": [
+    {
+      "level": 1,
+      "text": "¿Qué tiene que existir antes de poder sumarle cosas?"
+    },
+    {
+      "level": 2,
+      "text": "Lo que va dentro del bucle lleva sangría."
+    }
+  ],
+  "screens": [
+    {
+      "id": "s1",
+      "layout": "two-columns",
+      "objects": [
+        {
+          "id": "p1",
+          "type": "parsons",
+          "zone": "left",
+          "prompt": "Ordena las líneas para sumar las notas e imprimir el total.",
+          "lines": [
+            {
+              "id": "l1",
+              "text": "total = 0",
+              "indent": 0
+            },
+            {
+              "id": "l2",
+              "text": "for n in notas:",
+              "indent": 0
+            },
+            {
+              "id": "l3",
+              "text": "total += n",
+              "indent": 1
+            },
+            {
+              "id": "l4",
+              "text": "print(total)",
+              "indent": 0
+            }
+          ],
+          "distractors": [
+            {
+              "id": "d1",
+              "text": "total = n",
+              "misconception": "overwrites-accumulator"
+            },
+            {
+              "id": "d2",
+              "text": "for n in range(notas):",
+              "misconception": "range-over-list"
+            }
+          ],
+          "solutions": [
+            [
+              "l1",
+              "l2",
+              "l3",
+              "l4"
+            ]
+          ],
+          "checkIndent": true,
+          "correctFeedback": "¡Perfecto! El acumulador se inicializa fuera del bucle."
+        },
+        {
+          "id": "k1",
+          "type": "console",
+          "zone": "right",
+          "lines": [
+            "# con notas = [5, 7, 9] debería imprimir:",
+            "21"
+          ]
+        }
+      ],
+      "steps": [],
+      "rules": []
+    }
+  ]
+}
