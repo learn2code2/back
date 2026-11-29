@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.routes import ai, auth, chat, content, subjects, world
+from app.routes import ai, auth, chat, content, schema, subjects, world
 
 
 def create_app() -> FastAPI:
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     app.include_router(subjects.router)
     app.include_router(content.router)
     app.include_router(world.router)
+    app.include_router(schema.router)
     app.include_router(ai.router)
     app.include_router(chat.router)
 
