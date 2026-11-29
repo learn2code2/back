@@ -1,5 +1,6 @@
 from app.models.chat import Conversation, Message
 from app.models.content import Artifact, ArtifactPrerequisite, Subject, Topic
+from app.models.events import Event
 from app.models.materials import Material
 from app.models.progress import Enrollment, Progress
 from app.models.speech import SpeechClip
@@ -10,6 +11,7 @@ __all__ = [
     "ArtifactPrerequisite",
     "Conversation",
     "Enrollment",
+    "Event",
     "Material",
     "Message",
     "Progress",
